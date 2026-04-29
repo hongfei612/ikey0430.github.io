@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>我心里有朵忘不掉的花</title>
+<style>
+    body{
+        background:#c0e2ff;
+        color:#090000;
+        font-family:微软雅黑;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        padding:20px;
+        margin:0;
+    }
+    *{box-sizing:border-box;}
+
+    /* 场景居中 */
+    .scene{
+        position:relative;
+        margin:10px auto;
+    }
+    /* 尺寸严格按你要求 */
+    #room   { width:608px; height:608px; display:block; }
+    #garden { width:256px; height:256px; display:none; position:relative; margin:0 auto;}
+    #final  { width:256px; height:256px; display:none; position:relative; }
+
+    /* 毛球 48×48 */
+    #player{
+        width:48px;
+        height:48px;
+        position:absolute;
+        transition:all 0.3s;
+        z-index:10;
+    }
+
+    /* 花朵 48×48 */
+    .flower{
+        width:48px;
+        height:48px;
+        position:absolute;
+        cursor:pointer;
+        z-index:5;
+    }
+
+    /* RPG对话框 */
+    .dialog{
+        width:608px;
+        background:#c0e2ff;
+        padding:14px;
+        margin:10px 0;
+        line-height:1.7;
+        text-align:left;
+    }
+
+    button{
+        padding:8px 16px;
+        background:#fcffb1;
+        color:#030000;
+        border:none;
+        cursor:pointer;
+        margin:4px;
+    }
+
+    /* 花园选花界面 */
+    #selectInGarden{
+        display:none;
+        text-align:center;
+        width:608px;
+        margin:10px 0;
+    }
+    .fbtn{
+        display:inline-flex;
+        align-items:center;
+        background:#fcffb1;
+        padding:5px 10px;
+        margin:4px;
+        border:1px solid #5577aa;
+        cursor:pointer;
+    }
+    .fbtn img{
+        width:24px;
+        height:24px;
+        margin-right:6px;
+    }
+
+    /* 最终场景献花界面 */
+    #finalFlowerPanel{
+        display:none;
+        text-align:center;
+        width:608px;
+        margin:10px 0;
+    }
+    input{
+        width:80%;
+        padding:8px;
+        background:#222;
+        color:#fff;
+        border:1px solid #5577aa;
+    }
+
+    /* 献花完成后的人数页面 */
+    #endScreen{
+        display:none;
+        text-align:center;
+        width:608px;
+        padding:40px 20px;
+        background:#c0e2ff;
+        color:#030000;;
+        font-size:22px;
+        line-height:2;
+    }
+</style>
+</head>
+
+<body>
+<audio id="bgm" loop>
+    <source src="bgm.mp3">
+</audio>
+<button onclick="playBGM()">播放BGM</button>
+
+<!-- 对话框 -->
+<!-- 对话框 -->
+<div class="dialog" id="text">今天是4月30号</div>
+
+<!-- 游戏主场景（移到文字和按钮之间 → 永远不遮挡点击） -->
+<div class="scene" id="main" onclick="moveTo(event)">
+    <img id="room" src="room.png">
+    <div id="garden">
+        <img src="garden.png" class="center">
+        <img class="flower" src="blue_rose.png" style="top:10px; left:-60px;"  onclick="tip('蓝玫瑰','最与你相配')">
+        <img class="flower" src="lily.png" style="top:70px; left:-60px;" onclick="tip('铃兰花','愿你幸福')">
+        <img class="flower" src="moon_tear.png" style="top:130px; left:-60px;" onclick="tip('月之泪','尼尔中你最喜欢的花')">
+        <img class="flower" src="iris.png" style="top:190px; left:-60px;" onclick="tip('鸢尾花','无尽的思念')">
+        <img class="flower" src="anemone.png" style="top:10px; right:-60px;" onclick="tip('银莲花','铭记所有温柔')">
+        <img class="flower" src="miku_flower.png" style="top:70px; right:-60px;" onclick="tip('Miku花','整活产物图一乐（）')">
+        <img class="flower" src="forget_me_not.png" style="top:130px; right:-60px;" onclick="tip('勿忘我','永恒的回忆')">
+    </div>
+    <img id="final" src="final_place.gif">
+    <img id="player" src="player.gif">
+</div>
+
+<button onclick="nextPlot()">下一步</button>
+
+<!-- 花园选花（第二个场景选花） -->
+<div id="selectInGarden">
+    <h3>请先选择一束花带走</h3>
+    <div>
+        <div class="fbtn" onclick="choose('蓝玫瑰')"><img src="blue_rose.png">蓝玫瑰</div>
+        <div class="fbtn" onclick="choose('铃兰花')"><img src="lily.png">铃兰花</div>
+        <div class="fbtn" onclick="choose('月之泪')"><img src="moon_tear.png">月之泪</div>
+        <div class="fbtn" onclick="choose('鸢尾花')"><img src="iris.png">鸢尾花</div>
+    </div>
+    <div style="margin:6px 0">
+        <div class="fbtn" onclick="choose('银莲花')"><img src="anemone.png">银莲花</div>
+        <div class="fbtn" onclick="choose('Miku花')"><img src="miku_flower.png">Miku花</div>
+        <div class="fbtn" onclick="choose('勿忘我')"><img src="forget_me_not.png">勿忘我</div>
+    </div>
+    <br>
+    <button onclick="toFinalScene()">已选好，前往最终场景</button>
+</div>
+
+<!-- 第三个场景：写留言 + 献花 -->
+<div id="finalFlowerPanel">
+    <h3>献上你的思念</h3>
+    <input type="text" id="msg" placeholder="写下你想对他说的话吧..."><br><br>
+    <button onclick="sendNow()">献花</button>
+</div>
+
+<!-- 献花完成后 → 只显示人数 -->
+<div id="endScreen">
+    💙 共有 <span id="totalCount">0</span> 位Quilldren<br>
+    留下了思念与花束 💙
+</div>
+
+<script>
+    const bgm = document.getElementById("bgm");
+    function playBGM(){ bgm.volume=0.3; bgm.play(); }
+
+    // 剧情
+    const story = [
+        "原来已经一年了吗",
+        "...",
+        "......",
+        "去花园采一朵花吧",
+        "去看看他",
+        "请先选择一束花，再前往终点。",
+        "已带着花，前往池池沉眠的地方。"
+    ];
+    let idx = 0;
+    let selectedFlower = "请先选择一束花，再前往终点。";
+    
+
+    // 毛球初始位置：背景右下角 不贴边
+    window.onload = function(){
+        let p = document.getElementById("player");
+        p.style.left = "530px";
+        p.style.top = "530px";
+    };
+
+    // 点击移动
+    function moveTo(e){
+        let p = document.getElementById("player");
+        let rect = document.getElementById("main").getBoundingClientRect();
+        p.style.left = (e.clientX - rect.left - 24) + "px";
+        p.style.top = (e.clientY - rect.top - 24) + "px";
+    }
+
+    // 花语
+    function tip(n,t){ alert(`【${n}】\n${t}`); }
+
+    // 场景切换
+    function setScene(r,g,f){
+        document.getElementById("room").style.display = r;
+        document.getElementById("garden").style.display = g;
+        document.getElementById("final").style.display = f;
+    }
+
+    // 推进剧情
+    function nextPlot(){
+        if(idx < story.length){
+            document.getElementById("text").innerText = story[idx];
+            idx++;
+        }
+        if(idx === 6){
+            setScene("none","block","none");
+            document.getElementById("selectInGarden").style.display = "block";
+        }
+    }
+
+    // 花园选花
+    function choose(name){
+        selectedFlower = name;
+        alert("已带走："+name);
+    }
+
+    // 去最终场景
+    function toFinalScene(){
+        if(!selectedFlower){ alert("请先选一朵花"); return; }
+        setScene("none","none","block");
+        document.getElementById("selectInGarden").style.display = "none";
+        document.getElementById("finalFlowerPanel").style.display = "block";
+    }
+// 献花 → 跳转到最终页面
+async function sendNow(){
+    let msg = document.getElementById("msg").value;
+
+    // 后台留言记录（保留，你能看）
+    console.log("=== 献花记录 ===");
+    console.log("花朵："+selectedFlower);
+    console.log("留言："+msg);
+    console.log("时间："+new Date().toLocaleString());
+
+    // 直接跳转到你的最终页面 【这里可以改成你自己的网址】
+    // 示例：window.location.href = "https://你的网址.com";
+    // 现在先给你做一个空白干净的最终纪念页
+    document.body.innerHTML = `
+    <div style="background:#c0e2ff;color:#000;font-size:24px;text-align:center;padding:100px 20px;">
+        💙 感谢参与心意已抵达💙<br>✨️作者有话说：一年的时间好快啊，真的好不真实<br>其实我害怕到了那个所谓“你离开已经比在的时间长”的那天<br>我还会继续这样一份看似虚无缥缈的感情吗<br>每天我都在不断舔舐着我们之间的回忆<br>到那时候“喜欢你”到底是我发自内心的热爱还是我日积月累的习惯呢<br>我不想去想也不敢去想<br>不过未来的事就交给未来的我吧。<br>现在
+<br>我好想你😢<br>如果你幸福的话，杳无音讯也没关系 💙
+    </div>
+    `;
+}
+    
+</script>
+</body>
+</html>
